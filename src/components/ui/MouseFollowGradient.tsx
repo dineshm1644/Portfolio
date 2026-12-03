@@ -1,27 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { motion, useMotionTemplate, useMotionValue, useSpring } from "framer-motion";
 
 export default function MouseFollowGradient() {
-  const [pos, setPos] = useState({ x: 50, y: 50 });
+  const mx = useMotionValue(50);
+  const my = useMotionValue(35);
+  const x = useSpring(mx, { stiffness: 60, damping: 20, mass: 0.6 });
+  const y = useSpring(my, { stiffness: 60, damping: 20, mass: 0.6 });
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setPos({
-        x: (e.clientX / window.innerWidth) * 100,
-        y: (e.clientY / window.innerHeight) * 100,
-      });
+    const onMove = (e: MouseEvent) => {
+      mx.set((e.clientX / window.innerWidth) * 100);
+      my.set((e.clientY / window.innerHeight) * 100);
     };
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => window.removeEventListener("mousemove", handleMouseMove);
-  }, []);
+    window.addEventListener("mousemove", onMove, { passive: true });
+    return () => window.removeEventListener("mousemove", onMove);
+  }, [mx, my]);
+
+  const background = useMotionTemplate`radial-gradient(700px circle at ${x}% ${y}%, rgba(139, 92, 246, 0.10), rgba(34, 211, 238, 0.03) 40%, transparent 65%)`;
 
   return (
-    <div
-      className="fixed inset-0 pointer-events-none z-0 opacity-20 transition-all duration-1000"
-      style={{
-        background: `radial-gradient(600px circle at ${pos.x}% ${pos.y}%, rgba(99, 102, 241, 0.06), transparent 60%)`,
-      }}
+    <motion.div
+      aria-hidden
+      className="fixed inset-0 pointer-events-none z-0 hidden md:block"
+      style={{ background }}
     />
   );
 }

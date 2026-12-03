@@ -1,146 +1,123 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Search,
-  User,
-  Briefcase,
-  Code2,
-  Layers,
-  Award,
-  Mail,
-  Rocket,
-  ArrowRight,
-  Command,
-} from "lucide-react";
+import { Search, Command, ArrowRight, Download, Mail, User, Briefcase, Layers, Sparkles, Workflow, Award, Send, CornerDownLeft, Bot, type LucideIcon } from "lucide-react";
+import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
+import { PROFILE } from "@/lib/constants";
+import { scrollToTarget } from "@/lib/scroll";
 
-const COMMANDS = [
-  { label: "About Me", href: "#about", icon: User },
-  { label: "Experience", href: "#experience", icon: Briefcase },
-  { label: "Skills", href: "#skills", icon: Code2 },
-  { label: "Projects", href: "#projects", icon: Layers },
-  { label: "Architecture", href: "#architecture", icon: Layers },
-  { label: "Certifications", href: "#certifications", icon: Award },
-  { label: "Contact", href: "#contact", icon: Mail },
-  { label: "Download Resume", href: "#contact", icon: Rocket },
-];
+type Cmd = { label: string; hint: string; icon: LucideIcon | typeof GithubIcon; run: () => void };
 
 export default function CommandPalette() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [cursor, setCursor] = useState(0);
 
-  const filtered = COMMANDS.filter((cmd) =>
-    cmd.label.toLowerCase().includes(query.toLowerCase())
-  );
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        setIsOpen((prev) => !prev);
-        setQuery("");
-      }
-      if (e.key === "Escape") {
-        setIsOpen(false);
-      }
-    },
+  const commands = useMemo<Cmd[]>(
+    () => [
+      { label: "About", hint: "Who I am", icon: User, run: () => scrollToTarget("#about") },
+      { label: "Experience", hint: "Finefix Info Tech", icon: Briefcase, run: () => scrollToTarget("#experience") },
+      { label: "Projects", hint: "Five ERPs", icon: Layers, run: () => scrollToTarget("#projects") },
+      { label: "Skills", hint: "The stack", icon: Sparkles, run: () => scrollToTarget("#skills") },
+      { label: "AI workflow", hint: "How I build with Claude Code", icon: Bot, run: () => scrollToTarget("#ai-workflow") },
+      { label: "Architecture", hint: "How a request travels", icon: Workflow, run: () => scrollToTarget("#architecture") },
+      { label: "Credentials", hint: "Education & certs", icon: Award, run: () => scrollToTarget("#credentials") },
+      { label: "Contact", hint: "Say hello", icon: Send, run: () => scrollToTarget("#contact") },
+      { label: "Download resume", hint: "PDF", icon: Download, run: () => { const a = document.createElement("a"); a.href = PROFILE.resumeUrl; a.download = ""; a.click(); } },
+      { label: "Email Dinesh", hint: PROFILE.email, icon: Mail, run: () => { window.location.href = `mailto:${PROFILE.email}`; } },
+      { label: "GitHub", hint: `@${PROFILE.githubHandle}`, icon: GithubIcon, run: () => window.open(PROFILE.github, "_blank", "noopener") },
+      { label: "LinkedIn", hint: PROFILE.linkedinHandle, icon: LinkedinIcon, run: () => window.open(PROFILE.linkedin, "_blank", "noopener") },
+    ],
     []
   );
 
-  useEffect(() => {
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
+  const filtered = commands.filter((c) => `${c.label} ${c.hint}`.toLowerCase().includes(query.toLowerCase()));
 
-  const navigate = (href: string) => {
-    setIsOpen(false);
+  const close = useCallback(() => {
+    setOpen(false);
     setQuery("");
-    const el = document.querySelector(href);
-    el?.scrollIntoView({ behavior: "smooth" });
+    setCursor(0);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((v) => !v);
+        setQuery("");
+        setCursor(0);
+      } else if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  const onInputKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setCursor((c) => Math.min(c + 1, filtered.length - 1)); }
+    if (e.key === "ArrowUp") { e.preventDefault(); setCursor((c) => Math.max(c - 1, 0)); }
+    if (e.key === "Enter" && filtered[cursor]) { filtered[cursor].run(); close(); }
   };
 
   return (
     <>
-      {/* Trigger hint */}
       <motion.button
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 2 }}
-        onClick={() => {
-          setIsOpen(true);
-          setQuery("");
-        }}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] backdrop-blur-sm text-xs text-zinc-500 hover:text-zinc-300 hover:border-indigo-500/20 transition-all shadow-lg"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 2.8 }}
+        onClick={() => setOpen(true)}
+        className="fixed bottom-5 right-5 z-50 hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl glass-strong text-xs text-zinc-400 hover:text-white hover:border-violet/40 transition-all shadow-lg"
       >
         <Command size={12} />
-        <span className="hidden sm:inline">Ctrl+K</span>
+        <span>Ctrl / ⌘ + K</span>
       </motion.button>
 
       <AnimatePresence>
-        {isOpen && (
+        {open && (
           <>
-            {/* Backdrop */}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm" onClick={close} />
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm"
-              onClick={() => setIsOpen(false)}
-            />
-
-            {/* Palette */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: -20 }}
+              initial={{ opacity: 0, scale: 0.96, y: -16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -20 }}
+              exit={{ opacity: 0, scale: 0.96, y: -16 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed top-[20%] left-1/2 -translate-x-1/2 z-[80] w-[90%] max-w-lg"
+              className="fixed top-[18%] left-1/2 -translate-x-1/2 z-[90] w-[92%] max-w-lg"
             >
-              <div className="glass-card rounded-2xl border border-white/[0.1] shadow-2xl overflow-hidden">
-                {/* Search Input */}
-                <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
-                  <Search size={16} className="text-zinc-500 shrink-0" />
-                  <input
-                    autoFocus
-                    type="text"
-                    placeholder="Search sections..."
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    className="flex-1 bg-transparent text-sm text-zinc-300 placeholder:text-zinc-600 focus:outline-none"
-                  />
-                  <kbd className="px-2 py-0.5 rounded text-[10px] text-zinc-600 bg-white/[0.04] border border-white/[0.08]">
-                    ESC
-                  </kbd>
-                </div>
-
-                {/* Results */}
-                <div className="max-h-64 overflow-y-auto p-2">
-                  {filtered.length === 0 ? (
-                    <p className="text-xs text-zinc-600 text-center py-8">
-                      No results found
-                    </p>
-                  ) : (
-                    filtered.map((cmd) => (
-                      <button
-                        key={cmd.label}
-                        onClick={() => navigate(cmd.href)}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-white/[0.04] transition-colors group"
-                      >
-                        <cmd.icon
-                          size={16}
-                          className="text-zinc-600 group-hover:text-indigo-400 transition-colors shrink-0"
-                        />
-                        <span className="text-sm text-zinc-400 group-hover:text-zinc-200 transition-colors flex-1">
-                          {cmd.label}
-                        </span>
-                        <ArrowRight
-                          size={12}
-                          className="text-zinc-700 group-hover:text-indigo-400 transition-colors opacity-0 group-hover:opacity-100"
-                        />
-                      </button>
-                    ))
-                  )}
+              <div className="animated-border rounded-2xl">
+                <div className="glass-strong rounded-2xl overflow-hidden shadow-2xl">
+                  <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
+                    <Search size={16} className="text-zinc-500 shrink-0" />
+                    <input
+                      autoFocus
+                      value={query}
+                      onChange={(e) => { setQuery(e.target.value); setCursor(0); }}
+                      onKeyDown={onInputKey}
+                      placeholder="Jump to a section or action…"
+                      className="flex-1 bg-transparent text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none"
+                    />
+                    <kbd className="px-2 py-0.5 rounded text-[10px] text-zinc-500 bg-white/[0.04] border border-white/[0.08]">ESC</kbd>
+                  </div>
+                  <div className="max-h-80 overflow-y-auto p-2">
+                    {filtered.length === 0 ? (
+                      <p className="text-xs text-zinc-600 text-center py-8">Nothing matches &ldquo;{query}&rdquo;</p>
+                    ) : (
+                      filtered.map((cmd, i) => (
+                        <button
+                          key={cmd.label}
+                          onMouseEnter={() => setCursor(i)}
+                          onClick={() => { cmd.run(); close(); }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${i === cursor ? "bg-white/[0.06]" : "hover:bg-white/[0.04]"}`}
+                        >
+                          <cmd.icon size={16} className={i === cursor ? "text-cyan" : "text-zinc-500"} />
+                          <span className="flex-1 min-w-0">
+                            <span className={`block text-sm ${i === cursor ? "text-white" : "text-zinc-300"}`}>{cmd.label}</span>
+                            <span className="block text-[11px] text-zinc-600 truncate">{cmd.hint}</span>
+                          </span>
+                          {i === cursor ? <CornerDownLeft size={12} className="text-zinc-500" /> : <ArrowRight size={12} className="text-zinc-700" />}
+                        </button>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
             </motion.div>

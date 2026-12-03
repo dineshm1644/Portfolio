@@ -1,63 +1,71 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 
 interface AnimatedCounterProps {
-  target: string;
-  className?: string;
+  value: number;
+  prefix?: string;
+  suffix?: string;
+  decimals?: number;
   duration?: number;
+  className?: string;
+  delay?: number;
+}
+
+function format(n: number, decimals: number) {
+  return n.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
 }
 
 export default function AnimatedCounter({
-  target,
+  value,
+  prefix = "",
+  suffix = "",
+  decimals = 0,
+  duration = 1.8,
+  delay = 0,
   className = "",
-  duration = 2,
 }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
-  const [count, setCount] = useState("0");
-
-  // Extract numeric part and suffix
-  const numMatch = target.match(/^(\d+)/);
-  const numericPart = numMatch ? parseInt(numMatch[1]) : 0;
-  const suffix = target.replace(/^\d+/, "");
+  const isInView = useInView(ref, { once: true, margin: "-40px" });
+  const reduce = useReducedMotion();
+  const [display, setDisplay] = useState(() => format(0, decimals));
 
   useEffect(() => {
-    if (!isInView) return;
+    if (!isInView || reduce) return;
 
-    let startTime: number;
-    let animationId: number;
+    let raf = 0;
+    let start: number | null = null;
+    const timeout = setTimeout(() => {
+      const tick = (ts: number) => {
+        if (start === null) start = ts;
+        const p = Math.min((ts - start) / (duration * 1000), 1);
+        const eased = 1 - Math.pow(1 - p, 4);
+        setDisplay(format(eased * value, decimals));
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, delay * 1000);
 
-    const animate = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const elapsed = (timestamp - startTime) / 1000;
-      const progress = Math.min(elapsed / duration, 1);
-
-      // Ease out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(eased * numericPart);
-
-      setCount(String(current));
-
-      if (progress < 1) {
-        animationId = requestAnimationFrame(animate);
-      }
+    return () => {
+      clearTimeout(timeout);
+      cancelAnimationFrame(raf);
     };
-
-    animationId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationId);
-  }, [isInView, numericPart, duration]);
+  }, [isInView, value, decimals, duration, delay, reduce]);
 
   return (
     <motion.span
       ref={ref}
-      initial={{ opacity: 0, scale: 0.5 }}
-      animate={isInView ? { opacity: 1, scale: 1 } : {}}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
+      initial={{ opacity: 0, y: 8 }}
+      animate={isInView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
+      className={`tabular-nums ${className}`}
     >
-      {count}
+      {prefix}
+      {reduce ? format(value, decimals) : display}
       {suffix}
     </motion.span>
   );

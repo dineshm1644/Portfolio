@@ -1,40 +1,35 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { TECH_ROW_A, TECH_ROW_B } from "@/lib/constants";
 
-const TECH_ITEMS = [
-  "C#", ".NET 8", "ASP.NET Core", "Dapper", "SQL Server", "React.js", "Next.js",
-  "TypeScript", "Material UI", "Zustand", "Tailwind CSS", "Expo", "Node.js",
-  "JWT", "RBAC", "REST APIs", "Stored Procedures", "Git", "Qlik BI", "MSG91",
-  "WebView2", "Zod", "React Hook Form", "Windows Forms", "Tally XML",
-];
+function Row({ items, reverse = false }: { items: readonly string[]; reverse?: boolean }) {
+  const doubled = [...items, ...items];
+  return (
+    <div className="marquee-mask overflow-hidden">
+      <div
+        className={`flex gap-3 w-max ${reverse ? "animate-marquee-reverse" : "animate-marquee"}`}
+      >
+        {doubled.map((tech, i) => (
+          <div
+            key={`${tech}-${i}`}
+            className="group flex items-center gap-2.5 px-4 py-2 rounded-full glass hover:border-violet/40 hover:bg-white/[0.06] transition-all duration-300 whitespace-nowrap"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-violet to-cyan opacity-60 group-hover:opacity-100 group-hover:shadow-[0_0_10px_rgba(34,211,238,0.8)] transition-all" />
+            <span className="text-xs font-mono text-zinc-400 group-hover:text-white transition-colors">
+              {tech}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function TechMarquee() {
-  const doubled = [...TECH_ITEMS, ...TECH_ITEMS];
-
   return (
-    <div className="relative py-12 overflow-hidden">
-      <div className="tech-marquee">
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className="flex gap-4 animate-marquee"
-          style={{ width: "max-content" }}
-        >
-          {doubled.map((tech, i) => (
-            <div
-              key={`${tech}-${i}`}
-              className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.02] border border-white/[0.06] hover:border-indigo-500/20 hover:bg-white/[0.04] transition-all duration-300 whitespace-nowrap group"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500/40 group-hover:bg-indigo-400 transition-colors" />
-              <span className="text-xs text-zinc-500 group-hover:text-zinc-300 font-mono transition-colors">
-                {tech}
-              </span>
-            </div>
-          ))}
-        </motion.div>
-      </div>
+    <div className="marquee-pause relative py-8 space-y-3">
+      <Row items={TECH_ROW_A} />
+      <Row items={TECH_ROW_B} reverse />
     </div>
   );
 }

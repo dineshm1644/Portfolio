@@ -1,131 +1,156 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Server, Monitor, Wrench } from "lucide-react";
+import { Braces, Server, Monitor, Database, FileSpreadsheet, Wrench, Plug, Sparkles, type LucideIcon } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
-import TiltCard from "@/components/ui/TiltCard";
-import { SKILLS } from "@/lib/constants";
+import AIPairPanel from "@/components/ui/AIPairPanel";
+import { ORBIT_RINGS, SKILL_GROUPS } from "@/lib/constants";
 
-const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  Server,
-  Monitor,
-  Wrench,
-};
+const ICONS: Record<string, LucideIcon> = { Braces, Server, Monitor, Database, FileSpreadsheet, Wrench, Plug, Sparkles };
+const ease = [0.22, 1, 0.36, 1] as const;
+
+const isClaude = (item: string) => item.startsWith("Claude");
+
+function Orbit() {
+  const size = 2 * 208 + 64;
+  return (
+    <div className="relative mx-auto" style={{ width: size, height: size }}>
+      {/* centre */}
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+        <div className="relative">
+          <div className="absolute -inset-8 rounded-full bg-violet/30 blur-2xl animate-pulse-glow" />
+          <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-violet via-[#7c3aed] to-cyan p-[2px]">
+            <div className="w-full h-full rounded-full bg-[#0a0a18] flex flex-col items-center justify-center">
+              <span className="display text-xl font-extrabold text-white leading-none">DM</span>
+              <span className="text-[8px] font-mono text-zinc-500 mt-1 tracking-widest">FULL STACK</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {ORBIT_RINGS.map((ring, ri) => {
+        const d = ring.radius * 2;
+        const reverse = ri % 2 === 1;
+        return (
+          <div
+            key={ring.radius}
+            className="absolute left-1/2 top-1/2 rounded-full border border-dashed border-white/[0.08]"
+            style={{
+              width: d,
+              height: d,
+              marginLeft: -ring.radius,
+              marginTop: -ring.radius,
+              animation: `${reverse ? "orbit-reverse" : "orbit"} ${ring.duration}s linear infinite`,
+            }}
+          >
+            {ring.items.map((item, i) => {
+              const angle = (i / ring.items.length) * 360;
+              return (
+                <div
+                  key={item}
+                  className="absolute left-1/2 top-1/2"
+                  style={{ transform: `rotate(${angle}deg) translateX(${ring.radius}px) rotate(${-angle}deg)` }}
+                >
+                  <div
+                    className="-translate-x-1/2 -translate-y-1/2"
+                    style={{ animation: `${reverse ? "orbit" : "orbit-reverse"} ${ring.duration}s linear infinite` }}
+                  >
+                    <span
+                      className={`block px-2.5 py-1 rounded-full glass-strong text-[10px] font-mono whitespace-nowrap transition-colors ${
+                        isClaude(item) ? "text-white border-violet/60" : "text-zinc-200 hover:border-cyan/60 hover:text-white"
+                      }`}
+                    >
+                      {item}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Skills() {
-  const categories = Object.values(SKILLS);
-
   return (
-    <section id="skills" className="relative py-24 md:py-32">
-      {/* Background glows */}
-      <div className="absolute top-1/3 left-0 w-[400px] h-[400px] rounded-full bg-indigo-500/[0.03] blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/3 right-0 w-[400px] h-[400px] rounded-full bg-purple-500/[0.03] blur-[120px] pointer-events-none" />
-
+    <section id="skills" className="relative py-28 md:py-36 overflow-hidden">
+      <div className="absolute -left-40 top-1/3 w-[500px] h-[500px] rounded-full bg-cyan/[0.05] blur-[150px] pointer-events-none" />
       <div className="relative max-w-7xl mx-auto px-6">
         <SectionHeading
-          label="Skills"
-          title="Technical Arsenal"
-          description="A curated stack of technologies I use to build enterprise-grade software systems."
+          index="05"
+          eyebrow="Skills"
+          title="The stack I"
+          accent="actually ship with."
+          description="Everything below has been used on a production ERP — no résumé padding."
         />
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {categories.map((category, ci) => {
-            const Icon = ICON_MAP[category.icon] || Server;
-            return (
-              <TiltCard key={category.title} className="rounded-2xl" maxTilt={6}>
-                <motion.div
-                  initial={{ opacity: 0, y: 40 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: ci * 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                  className="group glass-card rounded-2xl p-6 h-full hover:border-indigo-500/20 hover:shadow-[0_0_50px_rgba(99,102,241,0.08)] transition-all duration-500"
-                >
-                  {/* Header */}
-                  <div className="flex items-center gap-3 mb-6">
-                    <motion.div
-                      whileHover={{ rotate: 10, scale: 1.1 }}
-                      className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center group-hover:bg-indigo-500/20 transition-all duration-300"
-                    >
-                      <Icon size={18} className="text-indigo-400" />
-                    </motion.div>
-                    <h3 className="text-base font-semibold text-white">{category.title}</h3>
-                  </div>
+        <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-12 lg:gap-8 items-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.85 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 1, ease }}
+            className="hidden lg:flex justify-center"
+          >
+            <div className="scale-[0.85] xl:scale-100 origin-center">
+              <Orbit />
+            </div>
+          </motion.div>
 
-                  {/* Skills */}
-                  <div className="space-y-4">
-                    {category.items.map((skill, si) => (
-                      <motion.div
-                        key={skill.name}
-                        initial={{ opacity: 0, x: -15 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: ci * 0.15 + si * 0.06 }}
-                      >
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-sm text-zinc-300">{skill.name}</span>
-                          <motion.span
-                            initial={{ opacity: 0 }}
-                            whileInView={{ opacity: 1 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: ci * 0.15 + si * 0.08 + 0.5 }}
-                            className="text-xs font-mono text-indigo-400/60"
-                          >
-                            {skill.level}%
-                          </motion.span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-white/[0.04] overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            whileInView={{ width: `${skill.level}%` }}
-                            viewport={{ once: true }}
-                            transition={{
-                              delay: ci * 0.15 + si * 0.08,
-                              duration: 1,
-                              ease: [0.22, 1, 0.36, 1],
-                            }}
-                            className="h-full rounded-full relative overflow-hidden"
-                            style={{
-                              background: "linear-gradient(90deg, #6366f1, #8b5cf6, #a78bfa)",
-                            }}
-                          >
-                            {/* Shimmer on the bar */}
-                            <div className="absolute inset-0 animate-shimmer" />
-                          </motion.div>
-                        </div>
-                      </motion.div>
-                    ))}
+          <div className="space-y-3">
+            {SKILL_GROUPS.map((group, gi) => {
+              const Icon = ICONS[group.icon] ?? Braces;
+              const isAI = group.id === "ai";
+              return (
+                <motion.div
+                  key={group.id}
+                  initial={{ opacity: 0, x: 40 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ delay: gi * 0.07, duration: 0.6, ease }}
+                  className={`group glass rounded-2xl p-4 sm:p-5 transition-all duration-400 ${
+                    isAI
+                      ? "border-violet/35 bg-gradient-to-r from-violet/[0.08] to-cyan/[0.03] hover:border-violet/60"
+                      : "hover:border-violet/40 hover:bg-white/[0.045]"
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5">
+                    <div className="flex items-center gap-3 sm:w-44 shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet/25 to-cyan/10 border border-white/[0.08] flex items-center justify-center text-violet-light group-hover:text-cyan group-hover:rotate-6 transition-all">
+                        <Icon size={16} />
+                      </div>
+                      <h3 className="display text-base font-bold text-white leading-tight">{group.title}</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 flex-1">
+                      {group.items.map((item, i) => (
+                        <motion.span
+                          key={item}
+                          initial={{ opacity: 0, scale: 0.7 }}
+                          whileInView={{ opacity: 1, scale: 1 }}
+                          viewport={{ once: true }}
+                          transition={{ delay: gi * 0.07 + i * 0.03, type: "spring", stiffness: 300, damping: 18 }}
+                          whileHover={{ y: -3, scale: 1.06 }}
+                          className={`px-2.5 py-1 rounded-lg text-xs border cursor-default transition-colors ${
+                            isClaude(item)
+                              ? "text-white bg-gradient-to-r from-violet/30 to-cyan/20 border-violet/50"
+                              : "text-zinc-300 bg-white/[0.03] border-white/[0.07] hover:border-cyan/50 hover:text-white"
+                          }`}
+                        >
+                          {item}
+                        </motion.span>
+                      ))}
+                    </div>
                   </div>
                 </motion.div>
-              </TiltCard>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        {/* Additional Tech Tags */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.3 }}
-          className="mt-12 flex flex-wrap justify-center gap-2"
-        >
-          {[
-            "React Hook Form", "Zod", "JWT", "RBAC", "Repository Pattern",
-            "Node.js", "REST APIs", "Windows Forms", "GST Compliance", "Barcode Systems",
-          ].map((tag, i) => (
-            <motion.span
-              key={tag}
-              initial={{ opacity: 0, scale: 0.8 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.4 + i * 0.03 }}
-              whileHover={{ scale: 1.08, borderColor: "rgba(99, 102, 241, 0.3)", y: -2 }}
-              className="px-3 py-1.5 rounded-lg bg-white/[0.02] border border-white/[0.06] text-xs text-zinc-500 hover:text-zinc-300 transition-all cursor-default"
-            >
-              {tag}
-            </motion.span>
-          ))}
-        </motion.div>
+        {/* How Claude fits into the workflow */}
+        <AIPairPanel />
       </div>
     </section>
   );

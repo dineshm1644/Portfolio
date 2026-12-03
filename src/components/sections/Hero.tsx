@@ -1,274 +1,257 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
-import {
-  ChevronRight,
-  Database,
-  Server,
-  Monitor,
-  Smartphone,
-  Shield,
-  Layers,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import { ArrowRight, Download, MapPin } from "lucide-react";
 import ParticleField from "@/components/ui/ParticleField";
 import AuroraBackground from "@/components/ui/AuroraBackground";
 import MagneticButton from "@/components/ui/MagneticButton";
 import AnimatedCounter from "@/components/ui/AnimatedCounter";
-import { TextRevealByChar } from "@/components/ui/TextReveal";
-import DeveloperScene from "@/components/ui/DeveloperScene";
+import FullStackTower from "@/components/ui/FullStackTower";
+import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
+import { HERO_ROLES, HERO_STATS, PROFILE } from "@/lib/constants";
+import { scrollToTarget } from "@/lib/scroll";
 
-const TYPING_TEXTS = [
-  "Enterprise ERP Engineer",
-  "Backend API Architect",
-  "Frontend Developer",
-  "Full Stack Developer",
-];
+const ease = [0.22, 1, 0.36, 1] as const;
 
-const FLOATING_ICONS = [
-  { Icon: Database, label: "SQL Server", x: "3%", y: "15%", delay: 0 },
-  { Icon: Server, label: ".NET 8", x: "93%", y: "10%", delay: 1 },
-  { Icon: Monitor, label: "React", x: "2%", y: "72%", delay: 2 },
-  { Icon: Smartphone, label: "Expo", x: "95%", y: "68%", delay: 3 },
-  { Icon: Shield, label: "JWT Auth", x: "6%", y: "44%", delay: 4 },
-  { Icon: Layers, label: "Next.js", x: "92%", y: "40%", delay: 5 },
-];
+function Letters({ text, className = "", delay = 0 }: { text: string; className?: string; delay?: number }) {
+  return (
+    <span className={`inline-block whitespace-nowrap ${className}`}>
+      {text.split("").map((ch, i) => (
+        <motion.span
+          key={i}
+          initial={{ opacity: 0, y: "60%", filter: "blur(10px)", rotate: 6 }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)", rotate: 0 }}
+          transition={{ delay: delay + i * 0.045, duration: 0.8, ease }}
+          className="inline-block"
+        >
+          {ch}
+        </motion.span>
+      ))}
+    </span>
+  );
+}
 
-function useTypingEffect(texts: string[], typingSpeed = 80, deletingSpeed = 40, pauseTime = 2000) {
-  const [displayText, setDisplayText] = useState("");
-  const [textIndex, setTextIndex] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-
+function RotatingWord() {
+  const [i, setI] = useState(0);
   useEffect(() => {
-    const currentText = texts[textIndex];
-    const timeout = setTimeout(
-      () => {
-        if (!isDeleting) {
-          setDisplayText(currentText.slice(0, displayText.length + 1));
-          if (displayText.length === currentText.length) {
-            setTimeout(() => setIsDeleting(true), pauseTime);
-          }
-        } else {
-          setDisplayText(currentText.slice(0, displayText.length - 1));
-          if (displayText.length === 0) {
-            setIsDeleting(false);
-            setTextIndex((prev) => (prev + 1) % texts.length);
-          }
-        }
-      },
-      isDeleting ? deletingSpeed : typingSpeed
-    );
-    return () => clearTimeout(timeout);
-  }, [displayText, isDeleting, textIndex, texts, typingSpeed, deletingSpeed, pauseTime]);
-
-  return displayText;
+    const t = setInterval(() => setI((v) => (v + 1) % HERO_ROLES.length), 2400);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="relative inline-grid align-baseline">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={HERO_ROLES[i]}
+          initial={{ y: "80%", opacity: 0, filter: "blur(6px)" }}
+          animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+          exit={{ y: "-80%", opacity: 0, filter: "blur(6px)" }}
+          transition={{ duration: 0.5, ease }}
+          className="col-start-1 row-start-1 whitespace-nowrap gradient-text font-semibold"
+        >
+          {HERO_ROLES[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
 }
 
 export default function Hero() {
-  const typedText = useTypingEffect(TYPING_TEXTS);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end start"],
-  });
-
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-  const heroScale = useTransform(scrollYProgress, [0, 0.5], [1, 0.95]);
-  const heroY = useTransform(scrollYProgress, [0, 0.5], [0, 100]);
-  const particleOpacity = useTransform(scrollYProgress, [0, 0.3], [0.6, 0]);
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, 160]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
+  const towerY = useTransform(scrollYProgress, [0, 1], [0, -90]);
+  const particleOpacity = useTransform(scrollYProgress, [0, 0.5], [0.8, 0]);
 
   return (
-    <section
-      ref={containerRef}
-      className="relative min-h-screen flex items-center overflow-hidden"
-    >
+    <section id="top" ref={ref} className="relative min-h-screen flex items-center overflow-hidden noise">
       {/* Backgrounds */}
       <div className="absolute inset-0 animated-gradient" />
-      <AuroraBackground />
-      <div className="absolute inset-0 grid-pattern opacity-40" />
+      <AuroraBackground intensity={1.1} />
+      <div className="absolute inset-0 grid-pattern" />
       <motion.div className="absolute inset-0" style={{ opacity: particleOpacity }}>
         <ParticleField />
       </motion.div>
+      <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#07070f] to-transparent pointer-events-none" />
 
-      {/* Floating Tech Icons */}
-      {FLOATING_ICONS.map(({ Icon, label, x, y, delay }) => (
-        <motion.div
-          key={label}
-          className="absolute hidden xl:flex flex-col items-center gap-1 pointer-events-none"
-          style={{ left: x, top: y }}
-          initial={{ opacity: 0, scale: 0, rotate: -10 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ delay: 1.5 + delay * 0.2, duration: 0.6, type: "spring" }}
-        >
-          <div className={`animate-float float-delay-${delay + 1}`}>
-            <div className="w-12 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] backdrop-blur-sm flex items-center justify-center animate-pulse-glow">
-              <Icon size={20} className="text-indigo-400/60" />
-            </div>
-            <p className="text-[10px] text-zinc-600 mt-1 text-center font-mono">{label}</p>
-          </div>
-        </motion.div>
-      ))}
-
-      {/* Main Content — Split Layout */}
-      <motion.div
-        className="relative z-10 w-full max-w-7xl mx-auto px-6 py-20"
-        style={{ opacity: heroOpacity, scale: heroScale, y: heroY }}
-      >
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-4 items-center">
-          {/* Left: Text Content */}
-          <div className="text-center lg:text-left order-2 lg:order-1">
-            {/* Status Badge */}
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-32 pb-24 lg:pt-28">
+        <div className="grid lg:grid-cols-[1fr_1fr] gap-14 lg:gap-6 items-center">
+          {/* ------------ Left ------------- */}
+          <motion.div style={{ y: contentY, opacity: contentOpacity }} className="text-center lg:text-left">
             <motion.div
-              initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
+              initial={{ opacity: 0, y: 16, filter: "blur(8px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              transition={{ delay: 0.2, duration: 0.8 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.08] backdrop-blur-sm mb-6"
+              transition={{ delay: 0.15, duration: 0.8, ease }}
+              className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full glass mb-7"
             >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
               </span>
-              <span className="text-xs text-zinc-400 font-mono">
-                Available for opportunities
+              <span className="text-xs text-zinc-300">
+                {PROFILE.role} <span className="text-zinc-600 mx-1">·</span>
+                <span className="text-zinc-400">{PROFILE.companyShort}</span>
               </span>
             </motion.div>
 
-            {/* Name */}
-            <motion.h1
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.4 }}
-              className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight mb-4"
-            >
-              <TextRevealByChar text="Dinesh " className="text-white" delay={0.5} />
-              <TextRevealByChar text="M" className="gradient-text" delay={0.8} />
-            </motion.h1>
+            <h1 className="display font-extrabold leading-[0.92] tracking-[-0.03em] text-[clamp(3.2rem,8.5vw,6.75rem)] text-white">
+              <Letters text="Dinesh" delay={0.35} />
+              <br className="hidden sm:block" />
+              <span className="sm:hidden"> </span>
+              <Letters text="M" className="gradient-text text-glow" delay={0.7} />
+              <motion.span
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 1.05, type: "spring", stiffness: 300, damping: 14 }}
+                className="inline-block text-amber ml-1"
+              >
+                .
+              </motion.span>
+            </h1>
 
-            {/* Typing Title */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.0, duration: 0.6 }}
-              className="h-10 md:h-12 flex items-center justify-center lg:justify-start mb-5"
-            >
-              <div className="px-4 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-                <span className="text-base md:text-lg font-mono text-indigo-400">
-                  {typedText}
-                </span>
-                <span className="typing-cursor text-indigo-400 ml-0.5 text-base md:text-lg font-light">
-                  |
-                </span>
-              </div>
-            </motion.div>
-
-            {/* Subtitle */}
             <motion.p
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.2, duration: 0.6 }}
-              className="text-sm md:text-base text-zinc-400 max-w-lg mx-auto lg:mx-0 mb-8 leading-relaxed"
+              transition={{ delay: 1.0, duration: 0.7, ease }}
+              className="mt-7 text-xl sm:text-2xl text-zinc-200 leading-snug"
             >
-              Building scalable business applications with modern technologies.
-              Crafting enterprise-grade ERP systems that power Indian businesses.
+              I build <RotatingWord /> <br className="hidden sm:block" />
+              that real businesses run on.
             </motion.p>
 
-            {/* CTA Buttons */}
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.15, duration: 0.7, ease }}
+              className="mt-5 text-sm sm:text-base text-zinc-400 max-w-xl mx-auto lg:mx-0 leading-relaxed"
+            >
+              {PROFILE.tagline}
+            </motion.p>
+
+            {/* CTAs */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.4, duration: 0.6 }}
-              className="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-4"
+              transition={{ delay: 1.3, duration: 0.7, ease }}
+              className="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
             >
-              <MagneticButton strength={0.2}>
+              <MagneticButton strength={0.25}>
                 <a
                   href="#projects"
-                  className="group relative flex items-center gap-2 px-7 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-all shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 overflow-hidden"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToTarget("#projects");
+                  }}
+                  className="btn-sweep group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl font-medium text-white bg-gradient-to-r from-violet via-[#7c3aed] to-[#6d28d9] shadow-[0_15px_40px_-10px_rgba(139,92,246,0.9)] hover:shadow-[0_20px_50px_-10px_rgba(139,92,246,1)] transition-shadow"
                 >
-                  <span className="relative z-10 flex items-center gap-2">
-                    Explore Projects
-                    <ChevronRight
-                      size={16}
-                      className="group-hover:translate-x-1 transition-transform"
-                    />
-                  </span>
-                  <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                  See the work
+                  <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                 </a>
               </MagneticButton>
 
-              <MagneticButton strength={0.2}>
+              <MagneticButton strength={0.25}>
                 <a
-                  href="#contact"
-                  className="group flex items-center gap-2 px-7 py-3.5 bg-white/[0.04] border border-white/[0.1] hover:border-indigo-500/30 text-zinc-300 hover:text-white font-medium rounded-xl transition-all backdrop-blur-sm hover:bg-white/[0.06]"
+                  href={PROFILE.resumeUrl}
+                  download
+                  className="group inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl font-medium text-zinc-200 glass hover:border-cyan/40 hover:text-white transition-all"
                 >
-                  Contact Me
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 group-hover:animate-ping" />
+                  <Download size={16} className="group-hover:-translate-y-0.5 transition-transform" />
+                  Download resume
                 </a>
               </MagneticButton>
+
+              <div className="flex items-center gap-2 sm:ml-1">
+                {[
+                  { Icon: GithubIcon, href: PROFILE.github, label: "GitHub" },
+                  { Icon: LinkedinIcon, href: PROFILE.linkedin, label: "LinkedIn" },
+                ].map(({ Icon, href, label }) => (
+                  <motion.a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    whileHover={{ y: -3, scale: 1.06 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="w-11 h-11 rounded-2xl glass flex items-center justify-center text-zinc-400 hover:text-white hover:border-violet/40 transition-colors"
+                  >
+                    <Icon size={18} />
+                  </motion.a>
+                ))}
+              </div>
             </motion.div>
 
             {/* Stats */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.6, duration: 0.6 }}
-              className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-4"
+              transition={{ delay: 1.55, duration: 0.7, ease }}
+              className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-4 max-w-2xl mx-auto lg:mx-0"
             >
-              {[
-                { value: "1+", label: "Years Exp." },
-                { value: "6+", label: "ERP Modules" },
-                { value: "100+", label: "APIs Built" },
-                { value: "200+", label: "Procedures" },
-              ].map((stat, i) => (
-                <motion.div
-                  key={stat.label}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 1.8 + i * 0.1 }}
-                  className="text-center lg:text-left group"
-                >
-                  <AnimatedCounter
-                    target={stat.value}
-                    className="block text-xl md:text-2xl font-bold gradient-text"
-                    duration={2}
-                  />
-                  <span className="text-[10px] text-zinc-500 group-hover:text-zinc-400 transition-colors">
-                    {stat.label}
-                  </span>
-                </motion.div>
+              {HERO_STATS.map((s, i) => (
+                <div key={s.label} className="text-center lg:text-left">
+                  <div className="display text-3xl sm:text-4xl font-extrabold text-white leading-none">
+                    <AnimatedCounter value={s.value} suffix={s.suffix} delay={1.7 + i * 0.1} duration={1.6} />
+                  </div>
+                  <p className="mt-2 text-[11px] uppercase tracking-[0.14em] text-zinc-500 leading-snug">
+                    {s.label}
+                  </p>
+                </div>
               ))}
             </motion.div>
-          </div>
 
-          {/* Right: Animated Developer Scene */}
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 2 }}
+              className="mt-8 inline-flex items-center gap-1.5 text-xs text-zinc-500"
+            >
+              <MapPin size={12} className="text-cyan" />
+              {PROFILE.locationFull}
+            </motion.p>
+          </motion.div>
+
+          {/* ------------ Right: interactive stack ------------- */}
           <motion.div
-            initial={{ opacity: 0, x: 50 }}
+            style={{ y: towerY }}
+            initial={{ opacity: 0, x: 60 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.6, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="order-1 lg:order-2 flex justify-center"
+            transition={{ delay: 0.5, duration: 1, ease }}
+            className="relative"
           >
-            <DeveloperScene />
+            <FullStackTower />
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 2.2 }}
+              className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-zinc-600"
+            >
+              database → api → web → mobile · one developer
+            </motion.p>
           </motion.div>
         </div>
-      </motion.div>
+      </div>
 
-      {/* Scroll Indicator */}
-      <motion.div
+      {/* Scroll cue */}
+      <motion.button
+        type="button"
+        onClick={() => scrollToTarget("#about")}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 2.5 }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+        transition={{ delay: 2.6 }}
+        aria-label="Scroll to about"
+        className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden md:flex flex-col items-center gap-2 text-zinc-600 hover:text-zinc-300 transition-colors"
       >
-        <span className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest">
-          Scroll
-        </span>
-        <div className="w-5 h-8 rounded-full border border-white/[0.1] flex items-start justify-center p-1.5">
-          <motion.div
-            animate={{ y: [0, 10, 0], opacity: [1, 0.3, 1] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-            className="w-1 h-1 rounded-full bg-indigo-400"
+        <span className="text-[10px] font-mono uppercase tracking-[0.3em]">scroll</span>
+        <span className="w-5 h-8 rounded-full border border-current flex items-start justify-center p-1.5">
+          <motion.span
+            animate={{ y: [0, 10, 0], opacity: [1, 0.2, 1] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+            className="w-1 h-1 rounded-full bg-cyan"
           />
-        </div>
-      </motion.div>
+        </span>
+      </motion.button>
     </section>
   );
 }

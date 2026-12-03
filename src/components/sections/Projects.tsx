@@ -2,193 +2,171 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Calculator,
-  Users,
-  Briefcase,
-  Smartphone,
-  MessageSquare,
-  FileSpreadsheet,
-  ExternalLink,
-  ChevronRight,
-  Layers,
-  Database,
-  Shield,
-  GitBranch,
-  Zap,
-  RefreshCcw,
-} from "lucide-react";
+import { ChevronDown, CalendarDays, UserRound, Activity, Sparkles } from "lucide-react";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { ERP_MODULES } from "@/lib/constants";
+import ProjectVisualView from "@/components/ui/ProjectVisuals";
+import { PROJECTS, type Project } from "@/lib/constants";
 
-const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  Calculator,
-  Users,
-  Briefcase,
-  Smartphone,
-  MessageSquare,
-  FileSpreadsheet,
-};
+const ease = [0.22, 1, 0.36, 1] as const;
+const PREVIEW = 3;
 
-const ARCH_HIGHLIGHTS = [
-  { icon: Database, label: "Multi-Company Architecture", desc: "CompID-based data isolation" },
-  { icon: Shield, label: "JWT Authentication", desc: "Refresh token rotation + RBAC" },
-  { icon: GitBranch, label: "Repository Pattern", desc: "Dapper + stored procedures" },
-  { icon: Layers, label: "Zustand + Zod", desc: "State management + validation" },
-  { icon: Zap, label: "Cross-Module Automation", desc: "Event-driven business logic" },
-  { icon: RefreshCcw, label: "Tally Integration", desc: "XML export to TallyPrime" },
-];
+const isClaude = (tech: string) => tech.startsWith("Claude");
 
-export default function Projects() {
-  const [activeModule, setActiveModule] = useState(0);
+function BlockLabel({ children }: { children: React.ReactNode }) {
+  return <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-500">{children}</p>;
+}
+
+function Card({ project }: { project: Project }) {
+  const [expanded, setExpanded] = useState(false);
+  const rest = project.highlights.slice(PREVIEW);
 
   return (
-    <section id="projects" className="relative py-24 md:py-32">
-      {/* Background glow */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-purple-500/[0.03] blur-[150px] pointer-events-none" />
+    <motion.article
+      id={project.id}
+      initial={{ opacity: 0, y: 70, rotateX: 7 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+      viewport={{ once: true, margin: "-90px" }}
+      transition={{ duration: 0.85, ease }}
+      style={{ transformPerspective: 1400 }}
+      className="relative scroll-mt-28 origin-top"
+    >
+      <div
+        className="relative rounded-[28px] overflow-hidden border bg-[#0a0a18]/95 backdrop-blur-xl shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)]"
+        style={{ borderColor: `${project.accent}40` }}
+      >
+        <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(800px circle at 0% 0%, ${project.accentSoft}, transparent 55%)` }} />
+        <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${project.accent}, transparent)` }} />
 
-      <div className="max-w-7xl mx-auto px-6">
+        <div className="relative grid lg:grid-cols-[1.1fr_0.9fr]">
+          {/* ---- content ---- */}
+          <div className="p-7 md:p-10 flex flex-col">
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="display text-5xl font-extrabold leading-none" style={{ color: `${project.accent}55` }}>{project.index}</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider border" style={{ color: project.accent, borderColor: `${project.accent}55`, background: `${project.accent}14` }}>
+                <Activity size={10} />
+                {project.status}
+              </span>
+              {project.ai && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider text-white bg-gradient-to-r from-violet/30 to-cyan/20 border border-violet/50">
+                  <Sparkles size={10} />
+                  Built with Claude Code
+                </span>
+              )}
+            </div>
+
+            <h3 className="display text-3xl md:text-4xl lg:text-5xl font-extrabold text-white mt-4 leading-[1.02]">{project.title}</h3>
+            <p className="text-base md:text-lg text-zinc-400 mt-1.5">{project.subtitle}</p>
+
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-4 text-xs text-zinc-500">
+              <span className="inline-flex items-center gap-1.5"><CalendarDays size={12} style={{ color: project.accent }} />{project.period}</span>
+              <span className="inline-flex items-center gap-1.5"><UserRound size={12} style={{ color: project.accent }} />{project.role}</span>
+            </div>
+
+            {/* overview */}
+            <div className="mt-6">
+              <BlockLabel>Overview</BlockLabel>
+              <p className="mt-2 text-sm md:text-[15px] text-zinc-300 leading-relaxed">{project.summary}</p>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {project.metrics.map((m) => (
+                <div key={m.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2.5">
+                  <p className={`display font-bold text-white leading-none ${m.value.length > 9 ? "text-sm md:text-[15px]" : "text-base md:text-lg"}`}>{m.value}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-zinc-500 mt-1.5 truncate">{m.label}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* technical scope */}
+            <div className="mt-6">
+              <BlockLabel>Technical scope</BlockLabel>
+              <ul className="mt-2.5 space-y-2.5">
+                {project.highlights.slice(0, PREVIEW).map((h) => (
+                  <li key={h} className="flex gap-3 text-sm text-zinc-400 leading-relaxed">
+                    <span className="mt-2 w-1.5 h-1.5 rounded-full shrink-0" style={{ background: project.accent, boxShadow: `0 0 8px ${project.accent}` }} />
+                    {h}
+                  </li>
+                ))}
+                <AnimatePresence initial={false}>
+                  {expanded &&
+                    rest.map((h) => (
+                      <motion.li
+                        key={h}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.35, ease }}
+                        className="flex gap-3 text-sm text-zinc-400 leading-relaxed overflow-hidden"
+                      >
+                        <span className="mt-2 w-1.5 h-1.5 rounded-full shrink-0" style={{ background: project.accent }} />
+                        {h}
+                      </motion.li>
+                    ))}
+                </AnimatePresence>
+              </ul>
+              {rest.length > 0 && (
+                <button
+                  onClick={() => setExpanded((v) => !v)}
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+                  style={{ color: project.accent }}
+                >
+                  {expanded ? "Show less" : `Show ${rest.length} more`}
+                  <ChevronDown size={14} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+                </button>
+              )}
+            </div>
+
+            {/* tech stack */}
+            <div className="mt-7">
+              <BlockLabel>Tech stack</BlockLabel>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {project.stack.map((t) => (
+                  <span
+                    key={t}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-mono border transition-colors ${
+                      isClaude(t) ? "text-white" : "text-zinc-400 bg-white/[0.03] border-white/[0.07] hover:text-zinc-200"
+                    }`}
+                    style={isClaude(t) ? { background: `${project.accent}22`, borderColor: `${project.accent}66` } : undefined}
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* ---- visual ---- */}
+          <div className="relative min-h-[300px] lg:min-h-0 border-t lg:border-t-0 lg:border-l border-white/[0.06] overflow-hidden">
+            <div className="absolute inset-0" style={{ background: `radial-gradient(600px circle at 70% 30%, ${project.accentSoft}, transparent 60%)` }} />
+            <div className="absolute inset-0 grid-pattern opacity-70" />
+            <div className="relative h-full">
+              <ProjectVisualView visual={project.visual} accent={project.accent} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+export default function Projects() {
+  return (
+    <section id="projects" className="relative py-28 md:py-36">
+      <div className="absolute inset-x-0 top-0 h-px section-divider" />
+      <div className="relative max-w-7xl mx-auto px-6">
         <SectionHeading
-          label="Featured Project"
-          title="FineERP"
-          description="An integrated, multi-company ERP system designed for Indian businesses with end-to-end GST compliance and cross-module automation."
+          index="04"
+          eyebrow="Projects"
+          title="Five ERPs,"
+          accent="one developer."
+          description="Each card is a real system with real users — an overview of what it does and the stack it is built on."
         />
 
-        {/* Tech Stack Bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="flex flex-wrap justify-center gap-2 mb-12"
-        >
-          {[
-            "Next.js",
-            "TypeScript",
-            "MUI",
-            ".NET 8",
-            "C#",
-            "SQL Server",
-            "Dapper",
-            "Expo",
-            "Windows Forms",
-          ].map((tech) => (
-            <span
-              key={tech}
-              className="px-3 py-1 rounded-full bg-indigo-500/8 border border-indigo-500/15 text-xs text-indigo-300/80 font-mono"
-            >
-              {tech}
-            </span>
+        <div className="space-y-10 md:space-y-14">
+          {PROJECTS.map((p) => (
+            <Card key={p.id} project={p} />
           ))}
-        </motion.div>
-
-        {/* Module Cards Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
-          {ERP_MODULES.map((mod, i) => {
-            const Icon = ICON_MAP[mod.icon] || Calculator;
-            const isActive = activeModule === i;
-
-            return (
-              <motion.div
-                key={mod.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.08, duration: 0.5 }}
-                onClick={() => setActiveModule(i)}
-                className={`group relative cursor-pointer rounded-2xl p-5 border transition-all duration-300 ${
-                  isActive
-                    ? "bg-indigo-500/8 border-indigo-500/30 shadow-[0_0_30px_rgba(99,102,241,0.1)]"
-                    : "bg-white/[0.02] border-white/[0.06] hover:border-white/[0.12]"
-                }`}
-              >
-                <div className="flex items-center gap-3 mb-3">
-                  <div
-                    className="w-9 h-9 rounded-lg flex items-center justify-center transition-colors"
-                    style={{
-                      backgroundColor: `${mod.color}15`,
-                      borderColor: `${mod.color}30`,
-                      borderWidth: 1,
-                    }}
-                  >
-                    <span style={{ color: mod.color }}><Icon size={16} /></span>
-                  </div>
-                  <h4 className="text-sm font-semibold text-white">{mod.title}</h4>
-                  <ChevronRight
-                    size={14}
-                    className={`ml-auto transition-all ${
-                      isActive
-                        ? "text-indigo-400 translate-x-0"
-                        : "text-zinc-600 -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0"
-                    }`}
-                  />
-                </div>
-
-                <AnimatePresence mode="wait">
-                  {isActive && (
-                    <motion.ul
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-1.5 overflow-hidden"
-                    >
-                      {mod.features.map((feature, fi) => (
-                        <motion.li
-                          key={fi}
-                          initial={{ opacity: 0, x: -10 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: fi * 0.05 }}
-                          className="flex items-start gap-2 text-xs text-zinc-400"
-                        >
-                          <span className="w-1 h-1 rounded-full bg-indigo-400/50 mt-1.5 shrink-0" />
-                          {feature}
-                        </motion.li>
-                      ))}
-                    </motion.ul>
-                  )}
-                </AnimatePresence>
-
-                {!isActive && (
-                  <p className="text-xs text-zinc-600">
-                    {mod.features.length} features — Click to expand
-                  </p>
-                )}
-              </motion.div>
-            );
-          })}
         </div>
-
-        {/* Architecture Highlights */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="glass-card rounded-2xl p-6 md:p-8"
-        >
-          <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
-            <ExternalLink size={18} className="text-indigo-400" />
-            Architecture Highlights
-          </h3>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {ARCH_HIGHLIGHTS.map(({ icon: Icon, label, desc }, i) => (
-              <motion.div
-                key={label}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.06 }}
-                whileHover={{ y: -2 }}
-                className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/[0.04] hover:border-indigo-500/15 transition-all"
-              >
-                <Icon size={16} className="text-indigo-400/70 mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-sm text-zinc-300 font-medium">{label}</p>
-                  <p className="text-xs text-zinc-600">{desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
       </div>
     </section>
   );
